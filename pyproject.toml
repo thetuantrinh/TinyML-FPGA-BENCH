@@ -1,0 +1,96 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tinyml-fpga-bench"
+version = "0.2.0"
+description = "An open HDL-native kernel library, model compiler, and benchmark suite for TinyML inference and on-device learning on low-cost FPGAs"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [
+    { name = "The Tuan Trinh" },
+]
+keywords = [
+    "tinyml",
+    "fpga",
+    "benchmark",
+    "vhdl",
+    "verilog",
+    "cmsis-nn",
+    "mlperf-tiny",
+    "on-device-learning",
+    "spiking-neural-networks",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Electronic Design Automation (EDA)",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "numpy>=1.24",
+]
+
+[project.optional-dependencies]
+compiler = [
+    "tensorflow-cpu>=2.16",
+    "tf_keras",
+    "tflite-micro",
+    "h5py",
+]
+onnx = [
+    "onnx",
+    "onnx2tf",
+    "onnxruntime",
+    "onnxsim",
+    "onnx_graphsurgeon",
+]
+torch = [
+    "torch",
+]
+board = [
+    "pyserial>=3.5",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+    "jsonschema>=4.20",
+]
+
+[project.urls]
+Homepage = "https://github.com/thetuantrinh/TinyML-FPGA-BENCH"
+Repository = "https://github.com/thetuantrinh/TinyML-FPGA-BENCH"
+Issues = "https://github.com/thetuantrinh/TinyML-FPGA-BENCH/issues"
+
+[project.scripts]
+tfb-bench = "benchmarks.cli:main"
+tfbc = "tfbc.__main__:main"
+
+[tool.setuptools]
+packages = ["tfb", "tfbc", "benchmarks"]
+
+[tool.setuptools.package-dir]
+tfb = "golden/tfb"
+tfbc = "compiler/tfbc"
+benchmarks = "benchmarks"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "golden", "compiler", "scripts"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E731", "E741"]

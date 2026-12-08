@@ -33,7 +33,8 @@ def main():
     a = ap.parse_args()
     import serial  # pyserial
 
-    rep = open(f"{a.design}/report.md").read()
+    with open(f"{a.design}/report.md", encoding="utf-8") as f:
+        rep = f.read()
     n_in, n_out = shape(rep, "Input"), shape(rep, "Output")
     if a.npy:
         X = np.load(a.npy).reshape(-1, n_in).astype(np.int8)

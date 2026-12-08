@@ -5,8 +5,8 @@ GHDL=${GHDL:-$(command -v ghdl || echo ghdl)}
 printf "%-18s %6s %12s %14s %14s\n" model ok MACs latency_cyc throughput_cyc
 for n in "$@"; do
   d=$n; [ -d $d ] || continue
-  nin=$(python3 -c "import numpy as np,re;import sys" ; grep -o "Input: ([0-9, ]*)" $d/report.md | grep -o "[0-9]*" | awk 'BEGIN{p=1}{p*=$1}END{print p}')
-  nout=$(grep -o "Output: ([0-9, ]*)" $d/report.md | grep -o "[0-9]*" | awk 'BEGIN{p=1}{p*=$1}END{print p}')
+  nin=$(grep -o "Input: ([0-9, ]*)" "$d/report.md" | grep -o "[0-9]*" | awk 'BEGIN{p=1}{p*=$1}END{print p}')
+  nout=$(grep -o "Output: ([0-9, ]*)" "$d/report.md" | grep -o "[0-9]*" | awk 'BEGIN{p=1}{p*=$1}END{print p}')
   nt=$(( $(wc -l < $d/vectors/in.txt) / nin ))
   mkdir -p $d/vectors1; head -n $nin $d/vectors/in.txt > $d/vectors1/in.txt; head -n $nout $d/vectors/expected.txt > $d/vectors1/expected.txt
   (cd $d && "$GHDL" -r --std=08 --workdir=build tb_$n -gVEC=$PWD/vectors1 -gNEXP=$nout -gSTALL=0 > build/lat.log 2>&1)

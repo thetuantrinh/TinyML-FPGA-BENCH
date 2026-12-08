@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0.0",
+  "submission_id": "v0.1.0-kws-ghdl-vhdl2008",
+  "submitted_at": "2026-11-25",
+  "submitter": {
+    "name": "The Tuan Trinh",
+    "organization": "TinyML-FPGA-BENCH Maintainers",
+    "url": "https://github.com/thetuantrinh/TinyML-FPGA-BENCH"
+  },
+  "division": "simulation-reference",
+  "track": "inference",
+  "task_id": "kws",
+  "model": {
+    "name": "kws_ref_model.tflite",
+    "source_commit": "4addd0fa08d216e20637637874e084895f289da4",
+    "sha256": "aeea436800704fce17b17292e4412630ad856e9d777c044c64ef748a880bd0ae",
+    "precision": "int8",
+    "macs": 2656768,
+    "rom_bytes": 29082,
+    "ops_count": 12,
+    "kernels_count": 12,
+    "compiler_flags": []
+  },
+  "platform": {
+    "id": "ghdl-sim-vhdl2008",
+    "fpga_family": "Simulation",
+    "device": "GHDL 4.1 (VHDL-2008)",
+    "board": "Cycle-Accurate RTL Simulation",
+    "hdl": "VHDL-2008",
+    "toolchain": "GHDL 4.1.0 mcode",
+    "clock_mhz": 50.0
+  },
+  "verification": {
+    "reference_runtime": "tflite-micro",
+    "bit_exact": true,
+    "tested_inputs": 4,
+    "tested_with_stalls": true,
+    "quality": null
+  },
+  "metrics": {
+    "latency_cycles": 2810552,
+    "throughput_cycles": 616008,
+    "latency_ms": 56.211,
+    "throughput_inf_per_s": 81.1678,
+    "resources": null,
+    "power_energy": {
+      "measurement_method": "none",
+      "active_power_mw": null,
+      "idle_power_mw": null,
+      "energy_per_inference_uj": null
+    },
+    "learning": null
+  },
+  "reproducibility": {
+    "command": "compiler/tfbc.sh models/mlperf_tiny/kws_ref_model.tflite --out build/mlperf/kws --name kws && bash scripts/mlperf_latency.sh kws",
+    "repo_commit": "f418835",
+    "notes": "DS-CNN (5 conv, 4 dw, avgpool, FC, softmax). --linebuf reduces on-chip RAM from ~810 Kbit to ~300 Kbit."
+  }
+}

@@ -1,77 +1,48 @@
-# TinyML-FPGA-BENCH: roadmap
+# TinyML-FPGA-BENCH Roadmap
 
-Scope, conventions, kernels, benchmark tasks, metrics and milestones.
+Scope, kernel status, benchmark tracks, and milestones.
 
-## Principles
+## Design Principles
 
-1. **Golden model first.** Every kernel has an integer Python reference (`golden/`). Both HDLs must match
-   it bit for bit on generated vectors (`vectors/`); CI fails on any mismatch.
-2. **Same interface in both HDLs.** Same port names, generics/parameters, and file formats.
-3. **Vendor-neutral RTL.** Plain synthesizable VHDL-2008 / Verilog-2005: inferred RAM/ROM, `*` for multiplies
-   (mapped to DSPs or LUTs by the tool), no vendor primitives. Memories load from `.mem` hex files.
-4. **Low-cost targets.** Intel Cyclone IV/10 LP (DE0-Nano), Lattice iCE40UP5K, Gowin GW1N/GW2A (Tang Nano),
-   AMD Artix-7 (Arty A7).
-5. **Measured, not estimated.** Energy per inference / per update measured on the board (shunt on the core rail),
-   with the vendor estimate reported alongside.
+1. **Golden model first**: Every kernel has a pure-integer Python reference (`golden/tfb/`). Both HDLs must match it bit for bit across generated vectors; CI fails on any discrepancy.
+2. **Dual-HDL interface parity**: Identical ports, generics/parameters, and memory file formats in VHDL-2008 and Verilog-2005.
+3. **Vendor-neutral RTL**: Plain synthesizable RTL using inferred RAM/ROM and standard `*` multiplication—no vendor primitives.
+4. **Low-cost FPGA targets**: Intel Cyclone IV/10 LP (DE0-Nano), Lattice iCE40UP5K, Gowin GW1N/GW2A (Tang Nano), AMD Artix-7 (Arty A7).
+5. **Measured, not estimated**: Hardware energy per inference / per update measured on the board (core-rail shunt), with vendor estimates clearly distinguished in the submission schema.
 
-## Conventions (v0)
+## Kernel Status
 
-- Activations int8 (two's complement), weights int8, bias and accumulators int32.
-- Requantisation (FPGA form, see `golden/tfb/quant.py`): `y = clamp(zp + rshift_round(acc * M, S), lo, hi)`
-  with `M` a signed 16-bit multiplier and `S` a right shift in 0..47. Round half up (add 2^(S-1), arithmetic
-  shift). ReLU / ReLU6 are folded into `lo`/`hi`.
-- Streaming interface: `in_valid/in_ready/in_data`, `out_valid/out_ready/out_data` (AXI-Stream-like, no TLAST;
-  frames have a fixed length set by generics). Reset is synchronous, active high, `rst`.
-
-## Kernel list
-
-| Group | Kernel | Status |
+| Group | Kernels | State |
 |---|---|---|
-| Quant | `requant` (acc32 × M16 >> S, zero point, clamp) | v0 |
-| Inference | `dense` (sequential MAC, weights + bias ROM, requant) | v0 |
-| Inference | CMSIS-NN int8 set: conv2d engine (conv/1D/1x1/grouped/depthwise/FC), tconv2d, bmm, pool2d, add, mul, minmax, clamp, softmax, pad, transpose, concat | v1 (VHDL verified) |
-| Inference | int16 / int4 variants, LSTM, SVDF, argmax, line-buffer conv (streaming, no full-frame buffer) | todo |
-| Inference | binary/ternary dense (XNOR-popcount) | todo |
-| Spiking | `delta_encoder` (up/down spikes) | v0 |
-| Spiking | `lif_layer` (shift leak, reset by subtraction) | v0 |
-| Spiking | ISI-indexed synapse (interval counter + wide-word table) | planned |
-| Learning | `ncm` nearest-class-mean (prototype accumulate + L1 classify), no multiplier | v0 |
-| Learning | last-layer SGD (fixed point, int8 features, int16 weights) | todo |
-| Learning | bias-only / TinyTL-style update, perceptron, STDP, online ISI-table update | todo |
+| Quantization | `tfb_requant` | Done (dual-HDL + verified) |
+| Inference (FPGA) | `tfb_dense` | Done (dual-HDL + verified) |
+| Inference (CMSIS-NN int8) | `tfb_conv2d` (2D/1D/1×1/grouped/depthwise/FC + circular line-buffer `LINEBUF=1`), `tfb_tconv2d`, `tfb_bmm`, `tfb_pool2d`, `tfb_add`, `tfb_mul`, `tfb_minmax`, `tfb_clamp`, `tfb_softmax`, `tfb_pad`, `tfb_transpose`, `tfb_concat` | Done (12 kernels, dual-HDL + verified) |
+| Inference (TFLM & Support) | `tfb_mean`, `tfb_lut`, `tfb_fork`, `tfb_join` | Done (4 kernels, dual-HDL + verified) |
+| Spiking | `tfb_delta_encoder`, `tfb_lif_layer` | Done (dual-HDL + verified) |
+| Spiking (next) | ISI-indexed synapse (interval counter + wide-word table) | Planned |
+| On-Device Learning | `tfb_ncm` (multiplier-free EMA nearest-class-mean) | Done (dual-HDL + verified) |
+| On-Device Learning (next) | Last-layer fixed-point SGD (int8 features, int16 weights), bias-only / TinyTL update, online ISI-table update | Planned |
+| Inference (next) | int16 activations, int4 weights, `tfb_lstm`, `tfb_svdf`, `tfb_argmax`, binary/ternary dense, external weight streaming | Planned |
 
-## Benchmark tasks
+## Benchmark Tracks
 
-| Task | Data | Mode |
-|---|---|---|
-| Keyword spotting | Speech Commands (MLPerf Tiny KWS) | inference |
-| Visual wake words | VWW (MLPerf Tiny) | inference |
-| Image classification | CIFAR-10 (MLPerf Tiny) | inference |
-| Anomaly detection | ToyADMOS (MLPerf Tiny) | inference |
-| Vibration faults | CWRU, CbM, motor (leakage-free splits: held-out recordings or loads) | inference + on-device adaptation to a new load |
-| Spiking audio | SHD | inference (spiking) |
-| Drift / few-shot | new class or new operating condition on-device | on-device learning |
-
-## Metrics
-
-Inference: accuracy, LUT/LE, FF, BRAM bits, DSP, Fmax, latency (cycles and µs), throughput, measured µJ/inference,
-idle power. Learning: accuracy before/after adaptation, labelled samples needed, energy and cycles per update,
-extra memory for learning state.
-
-## Infrastructure
-
-- `golden/tfb/`: Python package (NumPy only) with the integer references.
-- `scripts/gen_vectors.py`: random and model-derived vectors for every kernel into `vectors/<kernel>/`.
-- `rtl/vhdl/`, `rtl/verilog/`: kernels. `tb/vhdl/`, `tb/verilog/`: file-driven testbenches writing outputs.
-- `scripts/run_tests.sh`: GHDL (VHDL) and Icarus Verilog / Verilator (Verilog), compare outputs to golden.
-- Later: board harness (UART/SPI host, power capture), scoring rules, results database, website.
+| Track | Task | Dataset | Status |
+|---|---|---|---|
+| Inference | Anomaly Detection (`ad01`) | ToyADMOS (MLPerf Tiny v1.3) | Simulation baseline verified; hardware fit planned |
+| Inference | Streaming Wakeword (`sww`) | Speech Commands v1.3 | Simulation baseline + DE0-Nano harness ready |
+| Inference | Keyword Spotting (`kws`) | Speech Commands v2 | Simulation baseline + DE0-Nano harness ready (`--linebuf`) |
+| Inference | Visual Wake Words (`vww`) | Visual Wake Words 96×96 | Simulation baseline verified; weight streaming planned |
+| Inference | Image Classification (`ic`) | CIFAR-10 ResNet-8 | Simulation baseline verified; larger FPGA / weight streaming planned |
+| Spiking | Spiking Audio (`spiking-shd`) | SHD | Planned |
+| On-Device Learning | Vibration Drift Adaptation (`odl-vibration`) | CWRU / CbM (held-out load splits) | Planned |
 
 ## Milestones
 
-| M | Content |
-|---|---|
-| M0 | Skeleton, conventions, v0 kernels (requant, dense, delta encoder, LIF, NCM) in both HDLs, VHDL tests green — **VHDL done 2026-11-24: 13/13 vector sets bit-exact (with and without stalls), all 5 kernels pass ghdl --synth; Verilog written, not yet simulated** |
-| M0b | **CMSIS-NN int8 parity, done 2026-11-25:** 17 int8 operator groups golden bit-exact vs compiled CMSIS-NN (8,327 cases); 12 new kernels (conv2d engine, tconv2d, bmm, pool2d, add, mul, minmax, clamp, softmax, pad, transpose, concat); 86/86 vector sets pass in VHDL with and without stalls; all 17 kernels pass ghdl --synth; Verilog written, not yet simulated |
-| M1 | Verilog simulator available; both HDLs green in CI; conv1d/pool/argmax; one end-to-end vibration model |
-| M2 | MLPerf Tiny models (int8) end-to-end in simulation; synthesis on Cyclone IV + one more vendor |
-| M3 | On-device learning set (SGD last layer, NCM, ISI-table update) + drift protocol |
-| M4 | Board measurement harness, energy numbers on 2+ boards, paper draft |
+| Milestone | Scope | Status |
+|---|---|---|
+| **M0** | Core conventions, v0 quantization/spiking/NCM kernels, dual-HDL + golden models | Done |
+| **M0b** | CMSIS-NN int8 parity (17 operator groups bit-exact vs. C reference), `tfbc` compiler, all 5 MLPerf Tiny v1.3 models bit-exact in VHDL simulation | Done |
+| **M1** | Full 21-kernel verification (including `fork`/`join`/`lut`, 108 vector sets), `--linebuf` row buffering, formal benchmark spec, JSON submission schema, leaderboard generator, cross-platform Python CLI & unit test suite | Done (v0.2.0) |
+| **M2** | Green Verilog CI parity across all 21 kernels; post-fit synthesis & Fmax/LUT/BRAM/DSP Closed-division submissions on Cyclone IV (DE0-Nano) + Artix-7 / iCE40UP5K | In Progress |
+| **M3** | On-device learning benchmark suite (NCM + last-layer SGD + drift protocol) and spiking SHD baseline | Planned |
+| **M4** | Board shunt-power measurement campaign across 2+ low-cost FPGAs, published hardware Closed/Open leaderboard, benchmark paper | Planned |

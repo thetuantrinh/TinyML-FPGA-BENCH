@@ -1,0 +1,237 @@
+{
+  "suite": "TinyML-FPGA-BENCH",
+  "version": "0.2.0",
+  "schema_version": "1.0.0",
+  "divisions": {
+    "closed": {
+      "description": "Fixed reference model, bit-exact int8 outputs vs TFLite Micro, synthesized and verified on target FPGA hardware with reported resource and timing metrics."
+    },
+    "open": {
+      "description": "Custom architecture, compression, mixed-precision, or algorithmic optimization evaluated on the official benchmark dataset with full reproducibility provenance."
+    },
+    "simulation-reference": {
+      "description": "Cycle-accurate RTL simulation baseline (GHDL / Icarus Verilog / Verilator) verified bit-exact against TFLite Micro before hardware fit/power measurement."
+    }
+  },
+  "tracks": {
+    "inference": {
+      "name": "TinyML Inference (MLPerf Tiny v1.3)",
+      "description": "Standard low-power int8 inference workloads anchored to the five MLPerf Tiny v1.3 reference models.",
+      "primary_metrics": ["latency_cycles", "throughput_cycles", "luts_or_les", "bram_bits", "fmax_mhz", "energy_per_inference_uj"]
+    },
+    "spiking": {
+      "name": "Event-Driven & Spiking Inference",
+      "description": "Multiplier-light temporal spiking workloads using send-on-delta encoding and shift-leak LIF dynamics.",
+      "primary_metrics": ["latency_cycles", "luts_or_les", "bram_bits", "energy_per_inference_uj"]
+    },
+    "learning": {
+      "name": "On-Device Learning & Drift Adaptation",
+      "description": "Continual learning and few-shot adaptation directly on FPGA fabric (NCM prototype updates, last-layer SGD, bias tuning).",
+      "primary_metrics": ["accuracy_before", "accuracy_after", "update_cycles", "update_energy_uj", "state_bytes"]
+    }
+  },
+  "tasks": [
+    {
+      "id": "ad01",
+      "name": "Anomaly Detection (AD01)",
+      "track": "inference",
+      "dataset": "ToyADMOS",
+      "reference_model": "ad01_int8.tflite",
+      "model_sha256": "87cf24194ef93d1d9b11a591d805526b98008e351655d29883c825c9c106ba24",
+      "input_shape": [1, 640],
+      "output_shape": [1, 640],
+      "macs": 264192,
+      "weights_kib": 277.6,
+      "quality_metric": "AUC",
+      "quality_target": 0.85,
+      "status": "active"
+    },
+    {
+      "id": "sww",
+      "name": "Streaming Wakeword (SWW)",
+      "track": "inference",
+      "dataset": "Speech Commands (MLPerf Tiny v1.3)",
+      "reference_model": "str_ww_ref_model.tflite",
+      "model_sha256": "3af8550895ba7d5c584277102b5075c52dcfa63ba9d2b2240f37c4e6abd5dd2b",
+      "input_shape": [1, 49, 10, 1],
+      "output_shape": [1, 2],
+      "macs": 826368,
+      "weights_kib": 54.8,
+      "quality_metric": "Top-1 Accuracy",
+      "quality_target": 0.90,
+      "status": "active"
+    },
+    {
+      "id": "kws",
+      "name": "Keyword Spotting (KWS)",
+      "track": "inference",
+      "dataset": "Speech Commands v2",
+      "reference_model": "kws_ref_model.tflite",
+      "model_sha256": "aeea436800704fce17b17292e4412630ad856e9d777c044c64ef748a880bd0ae",
+      "input_shape": [1, 49, 10, 1],
+      "output_shape": [1, 12],
+      "macs": 2656768,
+      "weights_kib": 28.4,
+      "quality_metric": "Top-1 Accuracy",
+      "quality_target": 0.90,
+      "status": "active"
+    },
+    {
+      "id": "vww",
+      "name": "Visual Wake Words (VWW)",
+      "track": "inference",
+      "dataset": "Visual Wake Words (96x96 RGB)",
+      "reference_model": "vww_96_int8.tflite",
+      "model_sha256": "597a384c8c2c8a1276f04702f25013b7838f2f814f1ca7c174d295b73e3d6b7b",
+      "input_shape": [1, 96, 96, 3],
+      "output_shape": [1, 2],
+      "macs": 7489664,
+      "weights_kib": 235.3,
+      "quality_metric": "Top-1 Accuracy",
+      "quality_target": 0.80,
+      "status": "active"
+    },
+    {
+      "id": "ic",
+      "name": "Image Classification (ResNet-8)",
+      "track": "inference",
+      "dataset": "CIFAR-10",
+      "reference_model": "pretrainedResnet_quant.tflite",
+      "model_sha256": "3c002613d1b2475eb51dd78dfb85a546c8ae658dee71cf6ade43b022fe205415",
+      "input_shape": [1, 32, 32, 3],
+      "output_shape": [1, 10],
+      "macs": 12501632,
+      "weights_kib": 79.6,
+      "quality_metric": "Top-1 Accuracy",
+      "quality_target": 0.85,
+      "status": "active"
+    },
+    {
+      "id": "spiking-shd",
+      "name": "Spiking Audio Classification (SHD)",
+      "track": "spiking",
+      "dataset": "Spiking Heidelberg Digits (SHD)",
+      "reference_model": null,
+      "model_sha256": null,
+      "input_shape": null,
+      "output_shape": [1, 20],
+      "macs": null,
+      "weights_kib": null,
+      "quality_metric": "Top-1 Accuracy",
+      "quality_target": 0.80,
+      "status": "planned"
+    },
+    {
+      "id": "odl-vibration",
+      "name": "On-Device Drift Adaptation (Vibration)",
+      "track": "learning",
+      "dataset": "CWRU / CbM Motor Faults (held-out load)",
+      "reference_model": null,
+      "model_sha256": null,
+      "input_shape": null,
+      "output_shape": null,
+      "macs": null,
+      "weights_kib": null,
+      "quality_metric": "Post-Adaptation Accuracy",
+      "quality_target": 0.90,
+      "status": "planned"
+    }
+  ],
+  "platforms": [
+    {
+      "id": "de0nano-ep4ce22",
+      "board": "Terasic DE0-Nano",
+      "vendor": "Intel/Altera",
+      "fpga_family": "Cyclone IV E",
+      "device": "EP4CE22F17C6",
+      "logic_elements": 22320,
+      "bram_kbit": 594,
+      "dsp_blocks": 66,
+      "nominal_clock_mhz": 50.0,
+      "status": "harness-ready"
+    },
+    {
+      "id": "ice40up5k",
+      "board": "Lattice iCE40UP5K-B-EVN / UPduino",
+      "vendor": "Lattice",
+      "fpga_family": "iCE40 UltraPlus",
+      "device": "iCE40UP5K-SG48",
+      "logic_elements": 5280,
+      "bram_kbit": 1144,
+      "dsp_blocks": 8,
+      "nominal_clock_mhz": 24.0,
+      "status": "planned"
+    },
+    {
+      "id": "tangnano-9k",
+      "board": "Sipeed Tang Nano 9K",
+      "vendor": "Gowin",
+      "fpga_family": "LittleBee GW1NR",
+      "device": "GW1NR-LV9QN88PC6/I5",
+      "logic_elements": 8640,
+      "bram_kbit": 468,
+      "dsp_blocks": 20,
+      "nominal_clock_mhz": 27.0,
+      "status": "planned"
+    },
+    {
+      "id": "arty-a7-35t",
+      "board": "Digilent Arty A7-35T",
+      "vendor": "AMD/Xilinx",
+      "fpga_family": "Artix-7",
+      "device": "XC7A35TICSG324-1L",
+      "logic_elements": 20800,
+      "bram_kbit": 1800,
+      "dsp_blocks": 90,
+      "nominal_clock_mhz": 100.0,
+      "status": "planned"
+    },
+    {
+      "id": "ghdl-sim-vhdl2008",
+      "board": "Cycle-Accurate RTL Simulation",
+      "vendor": "Open Source",
+      "fpga_family": "Simulation",
+      "device": "GHDL VHDL-2008",
+      "logic_elements": null,
+      "bram_kbit": null,
+      "dsp_blocks": null,
+      "nominal_clock_mhz": 50.0,
+      "status": "active"
+    },
+    {
+      "id": "iverilog-sim-v2005",
+      "board": "Cycle-Accurate RTL Simulation",
+      "vendor": "Open Source",
+      "fpga_family": "Simulation",
+      "device": "Icarus Verilog-2005",
+      "logic_elements": null,
+      "bram_kbit": null,
+      "dsp_blocks": null,
+      "nominal_clock_mhz": 50.0,
+      "status": "active"
+    }
+  ],
+  "kernels": [
+    {"name": "requant", "category": "quant", "golden": "tfb.quant.requant", "reference": "FPGA int32->int8 requant"},
+    {"name": "dense", "category": "inference", "golden": "tfb.dense.dense", "reference": "FPGA sequential FC"},
+    {"name": "delta_encoder", "category": "spiking", "golden": "tfb.spiking.delta_encoder", "reference": "Send-on-delta encoder"},
+    {"name": "lif_layer", "category": "spiking", "golden": "tfb.spiking.lif_layer", "reference": "Shift-leak LIF layer"},
+    {"name": "ncm", "category": "learning", "golden": "tfb.learning.EmaPrototypeClassifier", "reference": "EMA prototype NCM"},
+    {"name": "conv2d", "category": "cmsis-nn", "golden": "tfb.cmsis.conv_s8", "reference": "arm_convolve_wrapper_s8 / depthwise / FC"},
+    {"name": "tconv2d", "category": "cmsis-nn", "golden": "tfb.cmsis.transpose_conv_s8", "reference": "arm_transpose_conv_s8"},
+    {"name": "bmm", "category": "cmsis-nn", "golden": "tfb.cmsis.batch_matmul_s8", "reference": "arm_batch_matmul_s8"},
+    {"name": "pool2d", "category": "cmsis-nn", "golden": "tfb.cmsis.max_pool_s8 / avgpool_s8", "reference": "arm_max_pool_s8 / arm_avgpool_s8"},
+    {"name": "add", "category": "cmsis-nn", "golden": "tfb.cmsis.elementwise_add_s8", "reference": "arm_elementwise_add_s8"},
+    {"name": "mul", "category": "cmsis-nn", "golden": "tfb.cmsis.elementwise_mul_s8", "reference": "arm_elementwise_mul_s8"},
+    {"name": "minmax", "category": "cmsis-nn", "golden": "tfb.cmsis.maximum_s8 / minimum_s8", "reference": "arm_maximum_s8 / arm_minimum_s8"},
+    {"name": "clamp", "category": "cmsis-nn", "golden": "tfb.cmsis.relu_q7 / relu6_s8", "reference": "arm_relu_q7 / arm_relu6_s8"},
+    {"name": "softmax", "category": "cmsis-nn", "golden": "tfb.cmsis.softmax_s8", "reference": "arm_softmax_s8"},
+    {"name": "pad", "category": "cmsis-nn", "golden": "tfb.cmsis.pad_s8", "reference": "arm_pad_s8"},
+    {"name": "transpose", "category": "cmsis-nn", "golden": "tfb.cmsis.transpose_s8", "reference": "arm_transpose_s8"},
+    {"name": "concat", "category": "cmsis-nn", "golden": "tfb.cmsis.concatenation_s8", "reference": "arm_concatenation_s8_{x,y,z,w}"},
+    {"name": "mean", "category": "tflm", "golden": "tfb.tflm.mean_s8", "reference": "TFLM int8 spatial MEAN"},
+    {"name": "lut", "category": "compiler-support", "golden": "256-entry int8 LUT", "reference": "TFLM unary int8->int8 LUT"},
+    {"name": "fork", "category": "compiler-support", "golden": "1-to-2 stream fork", "reference": "AXI-Stream-like branch fork"},
+    {"name": "join", "category": "compiler-support", "golden": "2-to-1 stream join (zip/cat)", "reference": "AXI-Stream-like branch join"}
+  ]
+}

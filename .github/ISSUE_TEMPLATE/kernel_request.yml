@@ -1,0 +1,22 @@
+name: Kernel or Platform Request
+description: Request a new TFLite Micro / spiking / on-device learning kernel or low-cost FPGA platform port
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Request Type
+      options:
+        - New RTL Kernel (VHDL + Verilog)
+        - New FPGA Board / Vendor Harness
+        - New Benchmark Task / Dataset
+        - Compiler (`tfbc`) Feature
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Specification & Motivation
+      placeholder: Reference operator (TFLM / CMSIS-NN / paper), target precision, and expected workload.
+    validations:
+      required: true

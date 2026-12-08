@@ -35,6 +35,7 @@ KERNELS = {
     "concat": (["A0", "A1", "A2", "A3", "B_AX", "AXIS"], [], 1, 1),
     "mean": (["H", "W", "C", "IN_ZP", "OUT_ZP", "MULT", "SHIFT"], [], 1, 1),
     "bmm": (["B", "R", "C", "K", "IN_OFF", "FILT_OFF", "OUT_OFF", "MULT", "SHIFT", "ACT_MIN", "ACT_MAX"], [], 1, 1),
+    "lut": ([], [("LUT_FILE", "lut.mem")], 1, 1),
 }
 
 

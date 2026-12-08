@@ -1,0 +1,6 @@
+submission_id,submitted_at,division,track,task_id,model_name,precision,macs,rom_bytes,platform_id,device,hdl,clock_mhz,bit_exact,tested_inputs,latency_cycles,throughput_cycles,latency_ms,luts_or_les,registers,bram_bits,dsp_blocks,fmax_mhz,energy_per_inference_uj,power_method
+v0.1.0-ad01-ghdl-vhdl2008,2026-11-25,simulation-reference,inference,ad01,ad01_int8.tflite,int8,264192,284262,ghdl-sim-vhdl2008,GHDL 4.1 (VHDL-2008),VHDL-2008,50.0,True,4,268177,99711,5.3635,,,,,,,none
+v0.1.0-ic-ghdl-vhdl2008,2026-11-25,simulation-reference,inference,ic,pretrainedResnet_quant.tflite,int8,12501632,81510,ghdl-sim-vhdl2008,GHDL 4.1 (VHDL-2008),VHDL-2008,50.0,True,4,12481357,5308385,249.6271,,,,,,,none
+v0.1.0-kws-ghdl-vhdl2008,2026-11-25,simulation-reference,inference,kws,kws_ref_model.tflite,int8,2656768,29082,ghdl-sim-vhdl2008,GHDL 4.1 (VHDL-2008),VHDL-2008,50.0,True,4,2810552,616008,56.211,,,,,,,none
+v0.1.0-sww-ghdl-vhdl2008,2026-11-25,simulation-reference,inference,sww,str_ww_ref_model.tflite,int8,826368,56115,ghdl-sim-vhdl2008,GHDL 4.1 (VHDL-2008),VHDL-2008,50.0,True,4,857344,422271,17.1469,,,,,,,none
+v0.1.0-vww-ghdl-vhdl2008,2026-11-25,simulation-reference,inference,vww,vww_96_int8.tflite,int8,7489664,240947,ghdl-sim-vhdl2008,GHDL 4.1 (VHDL-2008),VHDL-2008,50.0,True,2,7986379,829430,159.7276,,,,,,,none

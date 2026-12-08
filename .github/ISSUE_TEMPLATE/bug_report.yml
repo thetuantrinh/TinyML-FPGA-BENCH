@@ -1,0 +1,25 @@
+name: Bug Report
+description: Report a bit-exact mismatch, synthesis failure, compiler error, or CLI bug
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      placeholder: Describe the bug or mismatch clearly.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction Steps
+      placeholder: Exact command, kernel/model name, and seed.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "OS, Python version, GHDL / Icarus / Quartus version"
+    validations:
+      required: true

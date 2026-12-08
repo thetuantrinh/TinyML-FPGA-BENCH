@@ -2,7 +2,7 @@
 
 Builds a single-op (or small) int8 TFLite model from a TensorFlow function, runs it with the TFLite *reference*
 kernels (OpResolverType.BUILTIN_REF, the kernels TFLite Micro ports) and exposes the quantisation parameters, so the
-NumPy golden models in golden/tfb/ can be checked bit for bit (scripts/xcheck_tflm.py).
+NumPy golden models in golden/tfb/ can be checked bit for bit against TFLite reference kernels.
 
     m = RefModel(lambda x: tf.nn.tanh(x), [(1, 64)], ranges=[(-4, 4)])
     print(m.ops())                       # e.g. ['TANH']

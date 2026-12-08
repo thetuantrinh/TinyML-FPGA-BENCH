@@ -1,0 +1,39 @@
+name: Benchmark Result Submission
+description: Propose or discuss a new Closed, Open, or Simulation-Reference benchmark submission
+labels: ["benchmark-submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please review [docs/BENCHMARK_SPEC.md](../../docs/BENCHMARK_SPEC.md) before submitting results.
+  - type: dropdown
+    id: division
+    attributes:
+      label: Division
+      options:
+        - closed
+        - open
+        - simulation-reference
+    validations:
+      required: true
+  - type: input
+    id: task_id
+    attributes:
+      label: Task ID (from benchmarks/registry.json)
+      placeholder: "kws, sww, ad01, vww, ic, ..."
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: FPGA Board / Device / Toolchain
+      placeholder: "Terasic DE0-Nano (EP4CE22F17C6), Quartus Prime Lite 23.1"
+    validations:
+      required: true
+  - type: textarea
+    id: metrics
+    attributes:
+      label: Key Verified Metrics & Reproducibility Command
+      placeholder: "Latency cycles, Fmax (slow corner), LE/LUT, BRAM, DSP, energy measurement method, exact command..."
+    validations:
+      required: true

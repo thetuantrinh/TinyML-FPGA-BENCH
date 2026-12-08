@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0.0",
+  "submission_id": "v0.1.0-ic-ghdl-vhdl2008",
+  "submitted_at": "2026-11-25",
+  "submitter": {
+    "name": "The Tuan Trinh",
+    "organization": "TinyML-FPGA-BENCH Maintainers",
+    "url": "https://github.com/thetuantrinh/TinyML-FPGA-BENCH"
+  },
+  "division": "simulation-reference",
+  "track": "inference",
+  "task_id": "ic",
+  "model": {
+    "name": "pretrainedResnet_quant.tflite",
+    "source_commit": "4addd0fa08d216e20637637874e084895f289da4",
+    "sha256": "3c002613d1b2475eb51dd78dfb85a546c8ae658dee71cf6ade43b022fe205415",
+    "precision": "int8",
+    "macs": 12501632,
+    "rom_bytes": 81510,
+    "ops_count": 15,
+    "kernels_count": 21,
+    "compiler_flags": []
+  },
+  "platform": {
+    "id": "ghdl-sim-vhdl2008",
+    "fpga_family": "Simulation",
+    "device": "GHDL 4.1 (VHDL-2008)",
+    "board": "Cycle-Accurate RTL Simulation",
+    "hdl": "VHDL-2008",
+    "toolchain": "GHDL 4.1.0 mcode",
+    "clock_mhz": 50.0
+  },
+  "verification": {
+    "reference_runtime": "tflite-micro",
+    "bit_exact": true,
+    "tested_inputs": 4,
+    "tested_with_stalls": true,
+    "quality": null
+  },
+  "metrics": {
+    "latency_cycles": 12481357,
+    "throughput_cycles": 5308385,
+    "latency_ms": 249.6271,
+    "throughput_inf_per_s": 9.4191,
+    "resources": null,
+    "power_energy": {
+      "measurement_method": "none",
+      "active_power_mw": null,
+      "idle_power_mw": null,
+      "energy_per_inference_uj": null
+    },
+    "learning": null
+  },
+  "reproducibility": {
+    "command": "compiler/tfbc.sh models/mlperf_tiny/pretrainedResnet_quant.tflite --out build/mlperf/pretrainedresnet --name pretrainedresnet && bash scripts/mlperf_latency.sh pretrainedresnet",
+    "repo_commit": "f418835",
+    "notes": "ResNet-8 CIFAR-10 (9 conv, 3 add, avgpool, FC, softmax + 3 fork, 3 join). Shortcut convolutions execute in parallel with the main branch."
+  }
+}

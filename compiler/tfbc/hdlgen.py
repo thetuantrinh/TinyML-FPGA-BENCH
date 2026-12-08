@@ -6,9 +6,6 @@ Memory files are written to <out>/mem/ and referenced with paths relative to the
 """
 import os
 
-KERNEL_FILES = {"conv2d", "tconv2d", "bmm", "pool2d", "add", "mul", "minmax", "clamp", "softmax", "pad",
-                "transpose", "concat", "lut"}
-
 
 def hexw(v, bits):
     return format(int(v) & ((1 << bits) - 1), f"0{(bits + 3) // 4}x")

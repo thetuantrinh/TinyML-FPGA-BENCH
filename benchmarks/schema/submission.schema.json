@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/thetuantrinh/TinyML-FPGA-BENCH/benchmarks/schema/submission.schema.json",
+  "title": "TinyML-FPGA-BENCH Submission",
+  "description": "Structured benchmark submission record for FPGA hardware or cycle-accurate RTL simulation results.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "submission_id",
+    "submitted_at",
+    "submitter",
+    "division",
+    "track",
+    "task_id",
+    "model",
+    "platform",
+    "verification",
+    "metrics",
+    "reproducibility"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "submission_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,80}$"
+    },
+    "submitted_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "submitter": {
+      "type": "object",
+      "required": ["name", "organization"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "organization": { "type": "string", "minLength": 1 },
+        "url": { "type": ["string", "null"] }
+      }
+    },
+    "division": {
+      "type": "string",
+      "enum": ["closed", "open", "simulation-reference"]
+    },
+    "track": {
+      "type": "string",
+      "enum": ["inference", "spiking", "learning"]
+    },
+    "task_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model": {
+      "type": "object",
+      "required": ["name", "precision", "rom_bytes"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "source_commit": { "type": ["string", "null"] },
+        "sha256": { "type": ["string", "null"], "pattern": "^[a-f0-9]{64}$" },
+        "precision": { "type": "string", "minLength": 1 },
+        "macs": { "type": ["integer", "null"], "minimum": 0 },
+        "rom_bytes": { "type": "integer", "minimum": 0 },
+        "ops_count": { "type": ["integer", "null"], "minimum": 1 },
+        "kernels_count": { "type": ["integer", "null"], "minimum": 1 },
+        "compiler_flags": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "platform": {
+      "type": "object",
+      "required": ["id", "fpga_family", "device", "board", "hdl", "toolchain", "clock_mhz"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "fpga_family": { "type": "string", "minLength": 1 },
+        "device": { "type": "string", "minLength": 1 },
+        "board": { "type": "string", "minLength": 1 },
+        "hdl": { "type": "string", "enum": ["VHDL-2008", "Verilog-2005", "SystemVerilog", "HLS", "Other"] },
+        "toolchain": { "type": "string", "minLength": 1 },
+        "clock_mhz": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "required": ["reference_runtime", "bit_exact", "tested_inputs", "tested_with_stalls"],
+      "additionalProperties": false,
+      "properties": {
+        "reference_runtime": { "type": "string", "minLength": 1 },
+        "bit_exact": { "type": "boolean" },
+        "tested_inputs": { "type": "integer", "minimum": 1 },
+        "tested_with_stalls": { "type": "boolean" },
+        "quality": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["metric", "value", "samples"],
+          "properties": {
+            "metric": { "type": "string" },
+            "value": { "type": "number" },
+            "samples": { "type": "integer", "minimum": 1 }
+          }
+        }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "required": ["latency_cycles"],
+      "additionalProperties": false,
+      "properties": {
+        "latency_cycles": { "type": "integer", "minimum": 1 },
+        "throughput_cycles": { "type": ["integer", "null"], "minimum": 1 },
+        "latency_ms": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "throughput_inf_per_s": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "resources": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["luts_or_les", "registers", "bram_bits", "dsp_blocks", "fmax_mhz"],
+          "properties": {
+            "luts_or_les": { "type": "integer", "minimum": 0 },
+            "registers": { "type": "integer", "minimum": 0 },
+            "bram_bits": { "type": "integer", "minimum": 0 },
+            "bram_blocks": { "type": ["integer", "null"], "minimum": 0 },
+            "dsp_blocks": { "type": "integer", "minimum": 0 },
+            "fmax_mhz": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "power_energy": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["measurement_method"],
+          "properties": {
+            "measurement_method": {
+              "type": "string",
+              "enum": ["measured_shunt", "measured_board", "vendor_estimate", "none"]
+            },
+            "active_power_mw": { "type": ["number", "null"], "minimum": 0 },
+            "idle_power_mw": { "type": ["number", "null"], "minimum": 0 },
+            "energy_per_inference_uj": { "type": ["number", "null"], "minimum": 0 }
+          }
+        },
+        "learning": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "update_cycles": { "type": ["integer", "null"], "minimum": 1 },
+            "update_energy_uj": { "type": ["number", "null"], "minimum": 0 },
+            "labeled_samples": { "type": ["integer", "null"], "minimum": 0 },
+            "accuracy_before": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+            "accuracy_after": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+            "state_bytes": { "type": ["integer", "null"], "minimum": 0 }
+          }
+        }
+      }
+    },
+    "reproducibility": {
+      "type": "object",
+      "required": ["command", "repo_commit"],
+      "additionalProperties": false,
+      "properties": {
+        "command": { "type": "string", "minLength": 1 },
+        "repo_commit": { "type": "string", "minLength": 1 },
+        "notes": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

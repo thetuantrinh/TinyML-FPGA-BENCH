@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0.0",
+  "submission_id": "v0.1.0-ad01-ghdl-vhdl2008",
+  "submitted_at": "2026-11-25",
+  "submitter": {
+    "name": "The Tuan Trinh",
+    "organization": "TinyML-FPGA-BENCH Maintainers",
+    "url": "https://github.com/thetuantrinh/TinyML-FPGA-BENCH"
+  },
+  "division": "simulation-reference",
+  "track": "inference",
+  "task_id": "ad01",
+  "model": {
+    "name": "ad01_int8.tflite",
+    "source_commit": "4addd0fa08d216e20637637874e084895f289da4",
+    "sha256": "87cf24194ef93d1d9b11a591d805526b98008e351655d29883c825c9c106ba24",
+    "precision": "int8",
+    "macs": 264192,
+    "rom_bytes": 284262,
+    "ops_count": 10,
+    "kernels_count": 10,
+    "compiler_flags": []
+  },
+  "platform": {
+    "id": "ghdl-sim-vhdl2008",
+    "fpga_family": "Simulation",
+    "device": "GHDL 4.1 (VHDL-2008)",
+    "board": "Cycle-Accurate RTL Simulation",
+    "hdl": "VHDL-2008",
+    "toolchain": "GHDL 4.1.0 mcode",
+    "clock_mhz": 50.0
+  },
+  "verification": {
+    "reference_runtime": "tflite-micro",
+    "bit_exact": true,
+    "tested_inputs": 4,
+    "tested_with_stalls": true,
+    "quality": null
+  },
+  "metrics": {
+    "latency_cycles": 268177,
+    "throughput_cycles": 99711,
+    "latency_ms": 5.3635,
+    "throughput_inf_per_s": 501.4492,
+    "resources": null,
+    "power_energy": {
+      "measurement_method": "none",
+      "active_power_mw": null,
+      "idle_power_mw": null,
+      "energy_per_inference_uj": null
+    },
+    "learning": null
+  },
+  "reproducibility": {
+    "command": "compiler/tfbc.sh models/mlperf_tiny/ad01_int8.tflite --out build/mlperf/ad01 --name ad01 && bash scripts/mlperf_latency.sh ad01",
+    "repo_commit": "f418835",
+    "notes": "10 FC layers lowered to tfb_conv2d (1 MAC/cycle per layer). 50 MHz nominal clock reference."
+  }
+}

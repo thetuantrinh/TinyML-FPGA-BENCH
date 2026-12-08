@@ -11,8 +11,10 @@ bytes. LED[6:0]: index of the largest output, LED[7]: busy. KEY0: reset.
 Usage: python board/make_board.py build/mlperf/kws_lb [--baud 115200]
 """
 import argparse
+import math
 import os
 import re
+import shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -253,29 +255,45 @@ def main():
     ap.add_argument("--baud", type=int, default=115200)
     a = ap.parse_args()
     d = os.path.abspath(a.design)
-    rep = open(os.path.join(d, "report.md")).read()
-    prod = lambda s: eval("*".join(re.findall(r"\d+", s)))
+    with open(os.path.join(d, "report.md"), encoding="utf-8") as f:
+        rep = f.read()
+
+    def prod(s):
+        return math.prod(int(v) for v in re.findall(r"\d+", s))
+
     n_in = prod(re.search(r"Input: \(([0-9, ]*)\)", rep)[1])
     n_out = prod(re.search(r"Output: \(([0-9, ]*)\)", rep)[1])
     vhd = [f for f in os.listdir(os.path.join(d, "rtl")) if f.endswith(".vhd") and not f.endswith("_rom.vhd")][0]
     rom = vhd[:-4] + "_rom.vhd"
     name = vhd[len("tfb_"):-len(".vhd")]
-    kernels = sorted(set(re.findall(r"rtl/vhdl/(tfb_\w+)\.vhd", open(os.path.join(d, "run_sim.sh")).read())),
+    with open(os.path.join(d, "run_sim.sh"), encoding="utf-8") as f:
+        sim_sh = f.read()
+    kernels = sorted(set(re.findall(r"rtl/vhdl/(tfb_\w+)\.vhd", sim_sh)),
                      key=lambda k: (k != "tfb_pkg", k))  # package first
-    b = os.path.join(d, "board"); os.makedirs(b, exist_ok=True)
+    b = os.path.join(d, "board")
+    os.makedirs(b, exist_ok=True)
     clks = round(50e6 / a.baud)
-    open(os.path.join(b, "board_top.vhd"), "w").write(TOP.format(name=name, n_in=n_in, n_out=n_out, clks=clks))
+    with open(os.path.join(b, "board_top.vhd"), "w", encoding="utf-8") as f:
+        f.write(TOP.format(name=name, n_in=n_in, n_out=n_out, clks=clks))
     files = [f"{ROOT}/rtl/vhdl/{k}.vhd" for k in kernels] + [f"{d}/rtl/{rom}", f"{d}/rtl/{vhd}",
                                                              f"{ROOT}/board/de0nano/tfb_uart.vhd",
                                                              f"{b}/board_top.vhd"]
-    open(os.path.join(b, "de0nano.qsf"), "w").write(
-        QSF.format(files="\n".join(f"set_global_assignment -name VHDL_FILE {f}" for f in files)))
-    open(os.path.join(b, "de0nano.qpf"), "w").write('PROJECT_REVISION = "de0nano"\n')
-    open(os.path.join(b, "de0nano.sdc"), "w").write(SDC)
-    open(os.path.join(b, "tb_board.vhd"), "w").write(TB.format(n_in=n_in, n_out=n_out))
-    if not os.path.islink(os.path.join(b, "mem")):
-        os.symlink(os.path.join(d, "mem"), os.path.join(b, "mem"))
-    open(os.path.join(b, "files.txt"), "w").write("\n".join(files) + "\n")
+    with open(os.path.join(b, "de0nano.qsf"), "w", encoding="utf-8") as f:
+        f.write(QSF.format(files="\n".join(f"set_global_assignment -name VHDL_FILE {fn}" for fn in files)))
+    with open(os.path.join(b, "de0nano.qpf"), "w", encoding="utf-8") as f:
+        f.write('PROJECT_REVISION = "de0nano"\n')
+    with open(os.path.join(b, "de0nano.sdc"), "w", encoding="utf-8") as f:
+        f.write(SDC)
+    with open(os.path.join(b, "tb_board.vhd"), "w", encoding="utf-8") as f:
+        f.write(TB.format(n_in=n_in, n_out=n_out))
+    mem_dst = os.path.join(b, "mem")
+    if not os.path.exists(mem_dst) and not os.path.islink(mem_dst):
+        try:
+            os.symlink(os.path.join(d, "mem"), mem_dst)
+        except OSError:
+            shutil.copytree(os.path.join(d, "mem"), mem_dst)
+    with open(os.path.join(b, "files.txt"), "w", encoding="utf-8") as f:
+        f.write("\n".join(files) + "\n")
     print(f"{name}: N_IN={n_in} N_OUT={n_out} baud={a.baud} -> {b}")
 
 

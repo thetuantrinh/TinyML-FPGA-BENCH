@@ -15,7 +15,6 @@ Run it with a Python that has TensorFlow (see compiler/requirements.txt): python
 """
 import argparse
 import os
-import shutil
 import sys
 
 import numpy as np
@@ -29,8 +28,6 @@ from .frontends import FrontendError, load_model  # noqa: E402
 from .hdlgen import Netlist  # noqa: E402
 from .lower import Lowerer, LoweringError  # noqa: E402
 from .reader import Graph  # noqa: E402
-
-LIB_FILES = {"fork", "join"}
 
 
 def compile_model(model, out, name="net", calib=None, input_shape=None, model_class=None, input_range=(-1, 1),

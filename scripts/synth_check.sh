@@ -14,6 +14,7 @@ for k in $KS; do
     case $(basename "$f") in
       weights.mem) gens+=("-gW_FILE=$f");; bias.mem) gens+=("-gB_FILE=$f");;
       mult.mem) gens+=("-gM_FILE=$f");;    shift.mem) gens+=("-gS_FILE=$f");;
+      lut.mem) gens+=("-gLUT_FILE=$f");;
     esac
   done
   if (cd "$W" && "$GHDL" --synth --std=08 "${gens[@]}" "$ROOT/rtl/vhdl/tfb_pkg.vhd" "$ROOT/rtl/vhdl/tfb_$k.vhd" \

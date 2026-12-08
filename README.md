@@ -1,141 +1,155 @@
 # TinyML-FPGA-BENCH
 
-[![ci](https://github.com/thetuantrinh/TinyML-FPGA-BENCH/actions/workflows/ci.yml/badge.svg)](https://github.com/thetuantrinh/TinyML-FPGA-BENCH/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![CI](https://github.com/thetuantrinh/TinyML-FPGA-BENCH/actions/workflows/ci.yml/badge.svg)](https://github.com/thetuantrinh/TinyML-FPGA-BENCH/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![HDL: VHDL-2008 & Verilog-2005](https://img.shields.io/badge/HDL-VHDL--2008%20%7C%20Verilog--2005-0a7ea4.svg)](docs/KERNELS.md)
+[![Benchmark Suite: v0.2.0](https://img.shields.io/badge/suite-v0.2.0-brightgreen.svg)](docs/BENCHMARK_SPEC.md)
 
-An HDL-native kernel library, model compiler and benchmark suite for **TinyML inference and on-device learning on
-low-cost FPGAs**. Every kernel exists in **VHDL-2008 and Verilog-2005** with identical ports, and is checked bit for
-bit against an integer **Python golden model**.
+An open, reproducible **benchmark suite, dual-HDL kernel library, and model compiler** for **TinyML inference and on-device learning on low-cost FPGAs**.
 
-Its two reference points are:
+Every kernel is specified by an integer **Python golden model**, implemented with identical interfaces in both **VHDL-2008** and **Verilog-2005**, and verified **bit for bit** against microcontroller reference runtimes:
 
-- **[CMSIS-NN](https://github.com/ARM-software/CMSIS-NN)**: the int8 kernels reproduce the CMSIS-NN / TensorFlow
-  Lite Micro arithmetic exactly (per-channel requantisation, rounding, saturation). The golden models are
-  cross-checked against the compiled CMSIS-NN C library.
-- **[MLPerf Tiny](https://github.com/mlcommons/tiny)**: the five reference models compile to VHDL and match the
-  TFLite Micro runtime on every output.
+- **[CMSIS-NN](https://github.com/ARM-software/CMSIS-NN)**: 17 int8 operator groups cross-checked bit-exact against the compiled ARM CMSIS-NN pure-C reference library (`scripts/xcheck_cmsis.py`).
+- **[MLPerf Tiny v1.3](https://github.com/mlcommons/tiny)**: All five official int8 reference models compile directly to streaming RTL via `tfbc` and match the **TensorFlow Lite Micro** runtime on every intermediate and output tensor.
 
-## Status
+---
 
-| Part | State |
-|---|---|
-| Golden models vs CMSIS-NN C library | 17 operator groups bit-exact (`scripts/xcheck_cmsis.py`) |
-| VHDL kernels | 18 kernels, 91/91 vector sets bit-exact in GHDL 4.1, with and without handshake stalls; all pass `ghdl --synth` |
-| Verilog kernels | written, **not yet simulated** (the CI `verilog` job, Icarus Verilog 12, is the first run) |
-| Model compiler `tfbc` | `.tflite`, `.keras`/`.h5`, SavedModel, `.onnx`, `.pt`/`.pth` → VHDL + Verilog; checked tensor by tensor against TFLite Micro |
-| MLPerf Tiny | AD, streaming wakeword, KWS, VWW and ResNet-8 bit-exact vs TFLite Micro in VHDL simulation ([results](models/mlperf_tiny/RESULTS.md)) |
-| Vendor synthesis (Fmax, LUT, BRAM), board energy, on-device learning beyond NCM | planned ([ROADMAP.md](ROADMAP.md)) |
+## Architecture Overview
 
-## Repository layout
-
-| Path | Content |
-|---|---|
-| `golden/tfb/` | Integer reference models (NumPy only): the specification of every kernel |
-| `rtl/vhdl/`, `rtl/verilog/` | Synthesizable kernels, vendor-neutral (inferred RAM/ROM, no primitives) |
-| `tb/vhdl/`, `tb/verilog/` | File-driven testbenches with pseudo-random stalls on both handshakes |
-| `vectors/<kernel>_<k>/` | Test vectors: `params.txt`, `in.txt`, `expected.txt`, `*.mem` |
-| `scripts/` | Vector generators, test runner, synthesis check, CMSIS-NN cross-check |
-| `compiler/` | `tfbc`: trained model → streaming VHDL/Verilog design + testbench ([README](compiler/README.md)) |
-| `models/mlperf_tiny/` | MLPerf Tiny results; `fetch.sh` downloads the models |
-| `board/` | DE0-Nano UART harness generator (`make_board.py`), harness simulation, Quartus build, PC host script |
-| [`LAYERS.md`](LAYERS.md) | Coverage of the 118 TFLite Micro operators |
-
-## Quick start
-
-Requirements: Python ≥ 3.10 with NumPy, [GHDL](https://github.com/ghdl/ghdl) ≥ 4.1, optionally
-[Icarus Verilog](https://github.com/steveicarus/iverilog) ≥ 12.
-
-```bash
-pip install -r requirements.txt
-python scripts/gen_vectors.py              # golden vectors for every kernel
-bash scripts/run_tests.sh                  # all kernels (GHDL, and Icarus if found); or: run_tests.sh conv2d
-STALL=0 bash scripts/run_tests.sh          # without handshake stalls
-bash scripts/synth_check.sh                # synthesizability (ghdl --synth)
-
-bash scripts/build_cmsisnn_ref.sh          # build the CMSIS-NN C library (downloaded, test use only)
-python scripts/xcheck_cmsis.py             # golden models vs CMSIS-NN
+```mermaid
+flowchart LR
+    M["Trained Model<br/>.tflite · .keras · .h5 · .onnx · .pt"] --> C["tfbc Compiler<br/>(TFLM Lowering + Check)"]
+    G["Integer Golden Models<br/>(golden/tfb/)"] --> V["Deterministic Vectors<br/>(108 sets, 21 kernels)"]
+    C --> RTL["Dual-HDL Streaming RTL<br/>(VHDL-2008 & Verilog-2005)"]
+    V --> SIM["Bit-Exact RTL Sim & Synth<br/>(GHDL / Icarus / Quartus)"]
+    RTL --> SIM
+    RTL --> HW["Low-Cost FPGA Harness<br/>(DE0-Nano UART + Shunt Power)"]
+    SIM --> LB["Validated Registry &<br/>Leaderboard (results/)"]
+    HW --> LB
 ```
 
-Tool paths can be set with `GHDL=`, `IVERILOG=`, `CMSISNN_LIB=` and `TFBC_PYTHON=`.
+## Suite Status
 
-Vendor synthesis (Intel Quartus Prime Lite, Cyclone IV EP4CE22 by default; `QUARTUS_BIN=` points to its `bin`):
+| Component | Status | Verification |
+|---|---|---|
+| **Golden Models vs. CMSIS-NN C** | 17 int8 operator groups | Bit-exact (`scripts/xcheck_cmsis.py`) |
+| **VHDL-2008 Kernels** | **21 / 21 kernels** | **108 / 108 vector sets** bit-exact in GHDL (`STALL=1` & `STALL=0`), **21 / 21** pass `ghdl --synth` |
+| **Verilog-2005 Kernels** | **21 / 21 kernels** | Matching testbenches written; simulated via Icarus Verilog in CI |
+| **Model Compiler (`tfbc`)** | `.tflite`, `.keras`/`.h5`, SavedModel, `.onnx`, `.pt`/`.pth` → VHDL + Verilog | Checked tensor by tensor against `tflite-micro`; supports `--linebuf` row buffering |
+| **MLPerf Tiny v1.3 Inference** | AD01, SWW, KWS, VWW, ResNet-8 | All 5 models bit-exact vs. TFLM in VHDL simulation ([Leaderboard](results/LEADERBOARD.md)) |
+| **Benchmark Infrastructure** | Formal spec, JSON Schema, validator, leaderboard generator, cross-platform CLI | Automated in CI (`python -m benchmarks validate` & `--check`) |
+| **Hardware Synthesis & Board Energy** | DE0-Nano Quartus + UART harness ready (`board/`) | Hardware Closed/Open submissions & multi-vendor synthesis in progress ([ROADMAP.md](ROADMAP.md)) |
+
+---
+
+## MLPerf Tiny v1.3 Reference Baselines
+
+Validated simulation-reference baselines from [`results/LEADERBOARD.md`](results/LEADERBOARD.md) (1 MAC/cycle per conv engine, 50 MHz DE0-Nano reference clock):
+
+| Task | Model | MACs | ROM (KiB) | vs. TFLite Micro | Latency (cycles) | Throughput (cyc/inf) | Latency @ 50 MHz |
+|---|---|---:|---:|---|---:|---:|---:|
+| Anomaly Detection | `ad01_int8.tflite` | 264,192 | 277.6 | Bit-exact (4 inputs) | 268,177 | 99,711 | 5.36 ms |
+| Streaming Wakeword | `str_ww_ref_model.tflite` | 826,368 | 54.8 | Bit-exact (4 inputs) | 857,344 | 422,271 | 17.15 ms |
+| Keyword Spotting | `kws_ref_model.tflite` | 2,656,768 | 28.4 | Bit-exact (4 inputs) | 2,810,552 | 616,008 | 56.21 ms |
+| Visual Wake Words | `vww_96_int8.tflite` | 7,489,664 | 235.3 | Bit-exact (2 inputs) | 7,986,379 | 829,430 | 159.73 ms |
+| Image Classification | `pretrainedResnet_quant.tflite` | 12,501,632 | 79.6 | Bit-exact (4 inputs) | 12,481,357 | 5,308,385 | 249.63 ms |
+
+> Hardware place-and-route metrics (LE/LUT, BRAM, DSP, Fmax) and shunt-measured board energy are tracked separately in the **Closed** and **Open** hardware divisions; see [docs/BENCHMARK_SPEC.md](docs/BENCHMARK_SPEC.md).
+
+---
+
+## Quick Start
+
+Requirements: Python ≥ 3.10 with NumPy, [GHDL](https://github.com/ghdl/ghdl) ≥ 4.1, and optionally [Icarus Verilog](https://github.com/steveicarus/iverilog) ≥ 12. The unified CLI works natively on **Linux, macOS, and Windows**.
+
+### 1. Install & Verify Kernels
 
 ```bash
-bash scripts/quartus_synth.sh                       # every kernel -> build/quartus/summary.csv
-bash scripts/quartus_model.sh build/kws [DEVICE]    # a compiled design -> build/quartus/models.csv
+pip install -e .                              # or: pip install -r requirements.txt
+python -m benchmarks info                     # print suite summary and detected simulators
+python -m benchmarks vectors                  # generate all 108 deterministic golden vector sets
+python -m benchmarks sim --stall 1            # simulate all 21 kernels with random handshake stalls
+python -m benchmarks sim --stall 0            # simulate all 21 kernels back-to-back (no stalls)
+python -m benchmarks synth                    # verify VHDL synthesizability (ghdl --synth)
+python -m unittest discover -s tests -v       # run golden, RTL parity, and schema unit tests
 ```
 
-Quartus Lite does not read files during VHDL elaboration (ROMs would silently become zero). The kernels therefore
-accept the ROM contents as `integer_vector` generics (`W_INIT`, `B_INIT`, `M_INIT`, `S_INIT`, `LUT_INIT`), and the
-compiler writes them as a VHDL package (`rtl/tfb_<name>_rom.vhd`).
+Run a single kernel or cross-check against ARM CMSIS-NN:
 
-Compile a model (needs `pip install -r compiler/requirements.txt`):
+```bash
+python -m benchmarks sim --filter conv2d      # filter vector sets by substring
+bash scripts/build_cmsisnn_ref.sh             # build pure-C CMSIS-NN reference (testing only)
+python scripts/xcheck_cmsis.py                # cross-check golden models vs. CMSIS-NN C
+```
+
+### 2. Compile & Simulate a Model (`tfbc`)
+
+Install compiler dependencies (`pip install -r compiler/requirements.txt`), fetch the pinned MLPerf Tiny models, and compile:
 
 ```bash
 bash models/mlperf_tiny/fetch.sh
 compiler/tfbc.sh models/mlperf_tiny/kws_ref_model.tflite --out build/kws --name kws --linebuf
-cd build/kws && bash run_sim.sh            # simulate and compare with TFLite Micro
+cd build/kws && bash run_sim.sh               # simulate generated RTL and compare bit-exact vs. TFLM
 ```
 
-`--linebuf` makes every convolution keep only `(KH-1)*DY+1` input rows instead of the whole frame: same outputs,
-far less memory, and layers overlap. KWS then needs about 300 kbit instead of 810 kbit of on-chip memory.
+`--linebuf` switches every convolution from full-frame buffering to a circular `(KH - 1) * DY + 1`-row line buffer—producing identical outputs while cutting KWS on-chip memory from ~810 Kbit to ~300 Kbit (fitting inside a Cyclone IV EP4CE22's 594 Kbit M9K).
 
-Run a design on a DE0-Nano (UART on GPIO_0 pins D3/C3, 3.3 V):
+### 3. Synthesize & Deploy on DE0-Nano
 
 ```bash
-python board/make_board.py build/kws              # writes build/kws/board/ (top, Quartus project, testbench)
-bash board/sim_board.sh build/kws                 # whole harness in GHDL, outputs vs TFLM
-bash board/build_board.sh build/kws               # Quartus -> build/kws/board/output_files/de0nano.sof
+# Vendor synthesis (Intel Quartus Prime Lite; set QUARTUS_BIN=<quartus/bin>)
+bash scripts/quartus_synth.sh                         # all kernels -> build/quartus/summary.csv
+bash scripts/quartus_model.sh build/kws [DEVICE]      # compiled design -> build/quartus/models.csv
+
+# DE0-Nano UART harness (GPIO_0 pins D3/C3, 3.3 V)
+python board/make_board.py build/kws                  # generates build/kws/board/ (top, QSF/SDC, TB)
+bash board/sim_board.sh build/kws                     # full UART harness simulation in GHDL
+bash board/build_board.sh build/kws                   # Quartus -> build/kws/board/output_files/de0nano.sof
 quartus_pgm -m jtag -o "p;build/kws/board/output_files/de0nano.sof"
-python board/host/tfb_host.py --design build/kws --port /dev/ttyUSB0
+python board/host/tfb_host.py --design build/kws --port /dev/ttyUSB0 --log run.csv
 ```
 
-## Kernels
+### 4. Validate & Submit Benchmark Results
 
-Spiking and learning kernels:
+```bash
+python -m benchmarks validate                 # validate all JSON records in results/submissions/
+python -m benchmarks leaderboard              # regenerate results/LEADERBOARD.md & leaderboard.csv
+python -m benchmarks leaderboard --check      # verify leaderboard is in sync (CI gate)
+```
 
-| Kernel | Function |
+---
+
+## Repository Layout
+
+| Path | Description |
 |---|---|
-| `tfb_requant` | `y = clamp(zp + round((acc*M) >> S), lo, hi)`, int32 → int8 |
-| `tfb_dense` | int8 fully connected layer + bias + requant, 1 MAC/cycle |
-| `tfb_delta_encoder` | send-on-delta spike encoder (up/down) |
-| `tfb_lif_layer` | H LIF neurons, shift leak, reset by subtraction, no multiplier |
-| `tfb_ncm` | **on-device learning**: EMA nearest-class-mean classifier, no multiplier or divider |
+| [`benchmarks/`](benchmarks/) | Benchmark suite registry (`registry.json`), JSON Schema (`schema/`), validator, leaderboard generator, and cross-platform CLI (`cli.py`) |
+| [`results/`](results/) | Validated JSON benchmark submissions (`submissions/`) and auto-generated [`LEADERBOARD.md`](results/LEADERBOARD.md) / `leaderboard.csv` |
+| [`golden/tfb/`](golden/tfb/) | Pure-integer NumPy golden models—the formal specification of every kernel |
+| [`rtl/vhdl/`](rtl/vhdl/), [`rtl/verilog/`](rtl/verilog/) | 21 vendor-neutral synthesizable kernels in VHDL-2008 and Verilog-2005 |
+| [`tb/vhdl/`](tb/vhdl/), [`tb/verilog/`](tb/verilog/) | 21 paired file-driven testbenches with pseudo-random handshake stalls |
+| [`compiler/`](compiler/) | `tfbc`: multi-framework trained model → streaming VHDL/Verilog compiler ([README](compiler/README.md)) |
+| [`board/`](board/) | Terasic DE0-Nano UART harness generator, Quartus build flow, and host verifier ([README](board/README.md)) |
+| [`models/mlperf_tiny/`](models/mlperf_tiny/) | Pinned MLPerf Tiny v1.3 model fetcher (`fetch.sh`) and detailed notes ([RESULTS.md](models/mlperf_tiny/RESULTS.md)) |
+| [`scripts/`](scripts/) | Vector generators, CMSIS-NN cross-check, Quartus synthesis scripts, and MLPerf batch runners |
+| [`tests/`](tests/) | Automated Python unit tests (golden math, dual-HDL parity, schema/leaderboard validation) |
+| [`docs/`](docs/) | Formal [Benchmark Spec](docs/BENCHMARK_SPEC.md), [Architecture](docs/ARCHITECTURE.md), and [Kernel Catalog](docs/KERNELS.md) |
 
-CMSIS-NN compatible int8 kernels:
+---
 
-| Kernel | CMSIS-NN function(s) |
-|---|---|
-| `tfb_conv2d` | `arm_convolve_wrapper_s8` (incl. 1x1, 1xN, conv1d), grouped conv, `arm_depthwise_conv_wrapper_s8`, `arm_fully_connected_s8` / `_per_channel_s8` |
-| `tfb_tconv2d` | `arm_transpose_conv_s8` |
-| `tfb_bmm` | `arm_batch_matmul_s8` |
-| `tfb_pool2d` | `arm_max_pool_s8`, `arm_avgpool_s8` |
-| `tfb_add`, `tfb_mul` | `arm_elementwise_add_s8`, `arm_elementwise_mul_s8` |
-| `tfb_minmax` | `arm_maximum_s8`, `arm_minimum_s8` |
-| `tfb_clamp` | `arm_relu_q7`, `arm_relu6_s8`, fused activations |
-| `tfb_softmax` | `arm_softmax_s8` |
-| `tfb_pad`, `tfb_transpose`, `tfb_concat` | `arm_pad_s8`, `arm_transpose_s8`, `arm_concatenation_s8_{x,y,z,w}` |
+## Documentation
 
-Compiler support kernels: `tfb_mean` (TFLM int8 MEAN), `tfb_lut` (any int8 unary op as a 256-entry table),
-`tfb_fork`, `tfb_join`. Not yet: int16 and int4 variants, LSTM, SVDF.
+- [Benchmark Specification & Submission Rules](docs/BENCHMARK_SPEC.md)
+- [System Architecture & Fixed-Point Semantics](docs/ARCHITECTURE.md)
+- [Complete 21-Kernel Catalog](docs/KERNELS.md)
+- [TFLite Micro 118-Operator Coverage](LAYERS.md)
+- [Model Compiler (`tfbc`) Guide](compiler/README.md)
+- [DE0-Nano Hardware Harness Guide](board/README.md)
+- [Project Roadmap](ROADMAP.md) & [Changelog](CHANGELOG.md)
 
-Conventions: synchronous active-high `rst`; `in_valid/in_ready` and `out_valid/out_ready` handshakes (a beat
-transfers when both are high on a rising edge); memories load from hex `.mem` files.
+## Contributing, License & Citation
 
-## MLPerf Tiny (int8 reference models, VHDL simulation)
-
-| Task | Model | MACs | Weights | vs TFLite Micro | Latency at 50 MHz |
-|---|---|---:|---:|---|---:|
-| Anomaly detection | ad01_int8 | 264 k | 277.6 KiB | bit-exact | 5.4 ms |
-| Streaming wakeword | str_ww_ref_model | 826 k | 54.8 KiB | bit-exact | 17 ms |
-| Keyword spotting | kws_ref_model | 2.66 M | 28.4 KiB | bit-exact | 56 ms |
-| Visual wake words | vww_96_int8 | 7.49 M | 235.3 KiB | bit-exact | 160 ms |
-| Image classification | ResNet-8 | 12.5 M | 79.6 KiB | bit-exact | 250 ms |
-
-Latency is simulated cycles for one input at one MAC per cycle per conv engine. Fmax, resources and energy on
-hardware are not measured yet. Details are in [RESULTS.md](models/mlperf_tiny/RESULTS.md).
-
-## Contributing, license, citation
-
-See [CONTRIBUTING.md](CONTRIBUTING.md). Licensed under the [Apache License 2.0](LICENSE), like CMSIS-NN and
-MLPerf Tiny; third-party notices are in [NOTICE](NOTICE). To cite this project, use [CITATION.cff](CITATION.cff).
+- Contributions (new kernels, FPGA platform ports, and hardware benchmark submissions) are welcome—see [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+- Security disclosures: see [SECURITY.md](SECURITY.md).
+- Licensed under the [Apache License 2.0](LICENSE) (matching CMSIS-NN and MLPerf Tiny); third-party attributions are in [NOTICE](NOTICE).
+- If you use **TinyML-FPGA-BENCH** in research, please cite it via [CITATION.cff](CITATION.cff).

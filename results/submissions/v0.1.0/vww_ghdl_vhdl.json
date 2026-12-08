@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0.0",
+  "submission_id": "v0.1.0-vww-ghdl-vhdl2008",
+  "submitted_at": "2026-11-25",
+  "submitter": {
+    "name": "The Tuan Trinh",
+    "organization": "TinyML-FPGA-BENCH Maintainers",
+    "url": "https://github.com/thetuantrinh/TinyML-FPGA-BENCH"
+  },
+  "division": "simulation-reference",
+  "track": "inference",
+  "task_id": "vww",
+  "model": {
+    "name": "vww_96_int8.tflite",
+    "source_commit": "4addd0fa08d216e20637637874e084895f289da4",
+    "sha256": "597a384c8c2c8a1276f04702f25013b7838f2f814f1ca7c174d295b73e3d6b7b",
+    "precision": "int8",
+    "macs": 7489664,
+    "rom_bytes": 240947,
+    "ops_count": 30,
+    "kernels_count": 30,
+    "compiler_flags": []
+  },
+  "platform": {
+    "id": "ghdl-sim-vhdl2008",
+    "fpga_family": "Simulation",
+    "device": "GHDL 4.1 (VHDL-2008)",
+    "board": "Cycle-Accurate RTL Simulation",
+    "hdl": "VHDL-2008",
+    "toolchain": "GHDL 4.1.0 mcode",
+    "clock_mhz": 50.0
+  },
+  "verification": {
+    "reference_runtime": "tflite-micro",
+    "bit_exact": true,
+    "tested_inputs": 2,
+    "tested_with_stalls": true,
+    "quality": null
+  },
+  "metrics": {
+    "latency_cycles": 7986379,
+    "throughput_cycles": 829430,
+    "latency_ms": 159.7276,
+    "throughput_inf_per_s": 60.2824,
+    "resources": null,
+    "power_energy": {
+      "measurement_method": "none",
+      "active_power_mw": null,
+      "idle_power_mw": null,
+      "energy_per_inference_uj": null
+    },
+    "learning": null
+  },
+  "reproducibility": {
+    "command": "compiler/tfbc.sh models/mlperf_tiny/vww_96_int8.tflite --out build/mlperf/vww --name vww && bash scripts/mlperf_latency.sh vww",
+    "repo_commit": "f418835",
+    "notes": "MobileNetV1 0.25 96x96 (14 conv, 13 dw, avgpool, FC, softmax)."
+  }
+}

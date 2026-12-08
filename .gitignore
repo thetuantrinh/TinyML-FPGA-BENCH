@@ -1,27 +1,40 @@
-# build products and simulator output
+# Build artifacts and simulator outputs
 build/
+dist/
 work/
 *.cf
 *.o
 *.vcd
 *.ghw
+*.vvp
 *.log
-vectors/*/out_vhdl.txt
-vectors/*/out_verilog.txt
+
+# Deterministically generated test vectors (regenerate via: tfb-bench vectors / python scripts/gen_vectors.py)
+vectors/
 
 # Python
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
 .venv/
+venv/
 *.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
-# third-party binaries, fetched by script (see models/mlperf_tiny/fetch.sh, scripts/build_cmsisnn_ref.sh)
+# Third-party models and reference libraries (fetched by scripts)
 models/mlperf_tiny/*.tflite
 models/mlperf_tiny/*.h5
 third_party/
 
-# local machine settings
+# Local machine settings and private notes
 env.local.sh
-
-# private planning notes
 PLAN.md
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

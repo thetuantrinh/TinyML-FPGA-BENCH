@@ -1,47 +1,82 @@
-name: ci
+name: CI
+
 on:
   push:
   pull_request:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  golden-vs-cmsis-nn:
+  python-and-benchmark-registry:
+    name: Python Tests, Lint & Benchmark Registry
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -e ".[dev]"
+      - name: Run Python unit, parity, and schema tests
+        run: pytest -v
+      - name: Validate benchmark submissions
+        run: python -m benchmarks validate
+      - name: Verify leaderboard is up to date
+        run: python -m benchmarks leaderboard --check
+      - name: Check deterministic vector generation
+        run: python -m benchmarks vectors
+
+  golden-vs-cmsis-nn:
+    name: Golden Models vs. CMSIS-NN C
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: bash scripts/build_cmsisnn_ref.sh
       - run: python scripts/xcheck_cmsis.py
 
   vhdl:
+    name: VHDL-2008 Simulation & Synthesis (GHDL)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
+        with:
+          python-version: "3.12"
       - run: pip install -r requirements.txt
       - uses: ghdl/setup-ghdl@v1
-        with: { version: "4.1.0", backend: mcode }
-      - run: python scripts/gen_vectors.py
-      - name: VHDL simulation, with handshake stalls
-        run: bash scripts/run_tests.sh | tee sim.txt && grep -q " 0 failed" sim.txt
-      - name: VHDL simulation, no stalls
-        run: STALL=0 bash scripts/run_tests.sh | tee sim0.txt && grep -q " 0 failed" sim0.txt
-      - name: Synthesis check (ghdl --synth)
-        run: bash scripts/synth_check.sh
+        with:
+          version: "4.1.0"
+          backend: mcode
+      - name: Generate golden vectors (all 21 kernels)
+        run: python -m benchmarks vectors
+      - name: VHDL simulation with handshake stalls
+        run: python -m benchmarks sim --hdl vhdl --stall 1
+      - name: VHDL simulation without handshake stalls
+        run: python -m benchmarks sim --hdl vhdl --stall 0
+      - name: VHDL synthesizability check (ghdl --synth)
+        run: python -m benchmarks synth
 
   verilog:
-    # The Verilog kernels have not yet been simulated; this job is informative until it passes once.
+    name: Verilog-2005 Simulation (Icarus Verilog)
+    # Kept informative until all 21 Verilog kernels achieve first green pass on CI.
     continue-on-error: true
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
+        with:
+          python-version: "3.12"
       - run: pip install -r requirements.txt
-      - uses: ghdl/setup-ghdl@v1
-        with: { version: "4.1.0", backend: mcode }
       - run: sudo apt-get update && sudo apt-get install -y iverilog
-      - run: python scripts/gen_vectors.py
-      - run: bash scripts/run_tests.sh | tee sim.txt && grep -q " 0 failed" sim.txt
+      - name: Generate golden vectors (all 21 kernels)
+        run: python -m benchmarks vectors
+      - name: Verilog simulation with handshake stalls
+        run: python -m benchmarks sim --hdl verilog --stall 1
+      - name: Verilog simulation without handshake stalls
+        run: python -m benchmarks sim --hdl verilog --stall 0
