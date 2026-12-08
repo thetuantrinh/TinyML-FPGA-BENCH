@@ -1,0 +1,14 @@
+MODE=0
+H=6
+W=7
+C=2
+KH=2
+KW=3
+SY=1
+SX=2
+PY=0
+PX=1
+OH=5
+OW=4
+ACT_MIN=0
+ACT_MAX=127

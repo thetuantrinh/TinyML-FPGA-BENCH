@@ -1,0 +1,47 @@
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  golden-vs-cmsis-nn:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - run: bash scripts/build_cmsisnn_ref.sh
+      - run: python scripts/xcheck_cmsis.py
+
+  vhdl:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - uses: ghdl/setup-ghdl@v1
+        with: { version: "4.1.0", backend: mcode }
+      - run: python scripts/gen_vectors.py
+      - name: VHDL simulation, with handshake stalls
+        run: bash scripts/run_tests.sh | tee sim.txt && grep -q " 0 failed" sim.txt
+      - name: VHDL simulation, no stalls
+        run: STALL=0 bash scripts/run_tests.sh | tee sim0.txt && grep -q " 0 failed" sim0.txt
+      - name: Synthesis check (ghdl --synth)
+        run: bash scripts/synth_check.sh
+
+  verilog:
+    # The Verilog kernels have not yet been simulated; this job is informative until it passes once.
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - uses: ghdl/setup-ghdl@v1
+        with: { version: "4.1.0", backend: mcode }
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - run: python scripts/gen_vectors.py
+      - run: bash scripts/run_tests.sh | tee sim.txt && grep -q " 0 failed" sim.txt

@@ -1,0 +1,27 @@
+# build products and simulator output
+build/
+work/
+*.cf
+*.o
+*.vcd
+*.ghw
+*.log
+vectors/*/out_vhdl.txt
+vectors/*/out_verilog.txt
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+
+# third-party binaries, fetched by script (see models/mlperf_tiny/fetch.sh, scripts/build_cmsisnn_ref.sh)
+models/mlperf_tiny/*.tflite
+models/mlperf_tiny/*.h5
+third_party/
+
+# local machine settings
+env.local.sh
+
+# private planning notes
+PLAN.md

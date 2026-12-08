@@ -1,0 +1,19 @@
+TinyML-FPGA-BENCH
+Copyright 2026 The TinyML-FPGA-BENCH authors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This project re-implements, in VHDL and Verilog, the integer arithmetic of operators defined by:
+
+  CMSIS-NN (https://github.com/ARM-software/CMSIS-NN), Copyright Arm Limited and/or its affiliates,
+  Apache License 2.0. No CMSIS-NN source code is included. scripts/build_cmsisnn_ref.sh downloads it
+  to build a reference library that is used only for testing.
+
+  TensorFlow Lite Micro (https://github.com/tensorflow/tflite-micro), Copyright The TensorFlow Authors,
+  Apache License 2.0. Used as the reference runtime of the compiler tests (pip package tflite-micro).
+
+Benchmark models:
+
+  MLPerf Tiny reference models (https://github.com/mlcommons/tiny), Copyright MLCommons,
+  Apache License 2.0 (models/mlperf_tiny/LICENSE.md). The models are not stored in this repository;
+  models/mlperf_tiny/fetch.sh downloads them from a pinned commit and checks their SHA-256.

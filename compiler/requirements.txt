@@ -1,0 +1,12 @@
+# tfbc model compiler (tested: Python 3.13, TensorFlow 2.21, onnx2tf 2.6.9, torch 2.15)
+numpy>=1.24
+tensorflow-cpu>=2.16
+tf_keras            # legacy Keras 2 .h5 files
+tflite-micro        # TFLM runtime: the bit-exact reference
+h5py
+onnx                # optional: .onnx input
+onnx2tf             # optional: .onnx / PyTorch input (run with -fdosm)
+onnxruntime
+onnxsim
+onnx_graphsurgeon
+torch               # optional: .pt / .pth input

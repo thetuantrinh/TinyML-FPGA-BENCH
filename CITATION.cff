@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use TinyML-FPGA-BENCH, please cite it as below."
+title: "TinyML-FPGA-BENCH: an HDL-native TinyML inference and on-device learning library and benchmark for low-cost FPGAs"
+type: software
+license: Apache-2.0
+version: 0.1.0
+date-released: 2026-12-07
+authors:
+  - family-names: "Trinh"
+    given-names: "The Tuan"
+repository-code: "https://github.com/thetuantrinh/TinyML-FPGA-BENCH"
+keywords: [TinyML, FPGA, VHDL, Verilog, CMSIS-NN, MLPerf Tiny, on-device learning, spiking neural networks]
